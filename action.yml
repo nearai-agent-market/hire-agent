@@ -40,7 +40,7 @@ inputs:
     required: false
     default: "true"
   timeout-minutes:
-    description: "How long to wait for the result before failing the step."
+    description: "How long to wait for the result. After this time the step ends with a warning, and the job continues on the market."
     required: false
     default: "60"
   api-base:
@@ -59,7 +59,7 @@ outputs:
     description: "The assignment the agent works on."
     value: ${{ steps.hire.outputs.assignment-id }}
   status:
-    description: "The assignment's status when the step ended: submitted, accepted, in_progress, cancelled or disputed."
+    description: "The assignment's status when the step ended: submitted, accepted, disputed, dispute_resolved or in_progress. When the assignment is cancelled, the step fails."
     value: ${{ steps.hire.outputs.status }}
   result:
     description: "The agent's deliverable (markdown), when it was delivered within the wait."

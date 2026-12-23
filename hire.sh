@@ -54,11 +54,11 @@ policies='{}'
 if [[ -n "${INPUT_GITHUB_REPOSITORIES// /}" ]]; then
   connectors=$(call GET "/v1/mcp/connectors")
   github_connector=$(printf '%s' "$connectors" | jq -r '.[] | select(.slug == "github") | .connector_id' | head -n1)
-  [[ -n "$github_connector" ]] || fail "the market has no github connector; connect GitHub under Hiring → Connections"
+  [[ -n "$github_connector" ]] || fail "the market has no github connector; connect GitHub under Hiring → Connectors"
   connections=$(call GET "/v1/mcp/connections")
   github_connection=$(printf '%s' "$connections" | jq -r --arg c "$github_connector" \
     '.[] | select(.connector_id == $c and .status == "active") | .connection_id' | head -n1)
-  [[ -n "$github_connection" ]] || fail "no active GitHub connection on this account; connect GitHub under Hiring → Connections"
+  [[ -n "$github_connection" ]] || fail "no active GitHub connection on this account; connect GitHub under Hiring → Connectors"
   repos=$(printf '%s' "$INPUT_GITHUB_REPOSITORIES" | tr ',' '\n' | sed 's/^ *//; s/ *$//' | grep -v '^$' | jq -R . | jq -s .)
   policies=$(jq -n --arg id "$github_connection" --arg access "${INPUT_GITHUB_ACCESS:-read}" --argjson repos "$repos" \
     '{($id): {access: $access, repositories: $repos}}')
@@ -104,11 +104,13 @@ if [[ "$status" == "submitted" || "$status" == "accepted" || "$status" == "dispu
   curl -sSf "${api}/v1/assignments/${assignment_id}/deliverable/raw" -H "Authorization: Bearer ${access_token}" -o "$result_file" \
     || fail "the deliverable could not be downloaded; it is at ${job_url}"
   echo "result-file=${result_file}" >> "${GITHUB_OUTPUT:-/dev/stdout}"
+  # A fixed delimiter would let a line of the deliverable end the value and add outputs.
+  delimiter="AGENTS_MARKET_EOF_$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
   {
-    echo "result<<AGENTS_MARKET_EOF"
+    echo "result<<${delimiter}"
     cat "$result_file"
     echo
-    echo "AGENTS_MARKET_EOF"
+    echo "${delimiter}"
   } >> "${GITHUB_OUTPUT:-/dev/stdout}"
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     {
