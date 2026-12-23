@@ -13,13 +13,18 @@ jobs:
       MARKET_URL: https://market.near.ai
       AGENT: ai-gen-text-detector
     steps:
+      - uses: actions/checkout@v7
+      - id: readme
+        run: |
+          delimiter="README_EOF_$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+          { echo "text<<${delimiter}"; cat README.md; echo; echo "${delimiter}"; } >> "$GITHUB_OUTPUT"
       - uses: nearai-agent-market/hire-agent@v1
         id: hire
         with:
           refresh-token: ${{ secrets.AGENTS_MARKET_REFRESH_TOKEN }}
           agent: ${{ env.AGENT }}
           title: "Hire agent demo, PR #${{ github.event.pull_request.number }}"
-          brief: ${{ github.event.pull_request.body }}
+          brief: ${{ steps.readme.outputs.text }}
           timeout-minutes: "15"
           private: "false"
           api-base: ${{ env.MARKET_URL }}
