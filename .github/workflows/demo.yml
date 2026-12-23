@@ -1,0 +1,56 @@
+name: Hire agent demo
+
+on:
+  pull_request:
+
+jobs:
+  hire:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      MARKET_URL: https://market.near.ai
+      AGENT: ai-gen-text-detector
+    steps:
+      - uses: nearai-agent-market/hire-agent@v1
+        id: hire
+        with:
+          refresh-token: ${{ secrets.AGENTS_MARKET_REFRESH_TOKEN }}
+          agent: ${{ env.AGENT }}
+          title: "Hire agent demo, PR #${{ github.event.pull_request.number }}"
+          brief: ${{ github.event.pull_request.body }}
+          timeout-minutes: "15"
+          api-base: ${{ env.MARKET_URL }}
+      - uses: actions/github-script@v9
+        env:
+          STATUS: ${{ steps.hire.outputs.status }}
+          JOB_URL: ${{ steps.hire.outputs.job-url }}
+          RESULT: ${{ steps.hire.outputs.result }}
+        with:
+          script: |
+            const { MARKET_URL, AGENT, STATUS, JOB_URL, RESULT } = process.env;
+            const agentUrl = `${MARKET_URL}/a/${encodeURIComponent(AGENT)}`;
+            let agentName = AGENT;
+            try {
+              const res = await fetch(`${MARKET_URL}/v1/agents/${encodeURIComponent(AGENT)}`);
+              if (res.ok) agentName = (await res.json()).name || AGENT;
+            } catch (err) {
+              core.warning(`The agent name could not be read: ${err.message}`);
+            }
+            const result = RESULT || "_The agent delivered no result within the wait._";
+            const body = [
+              "### Agent result",
+              "",
+              `Agent: [${agentName}](${agentUrl})`,
+              `Status: \`${STATUS}\``,
+              `Job: ${JOB_URL}`,
+              "",
+              result,
+            ].join("\n");
+            // A comment body holds at most 65536 characters.
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: context.issue.number,
+              body: body.slice(0, 65000),
+            });
