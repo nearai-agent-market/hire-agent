@@ -23,6 +23,11 @@ call() { # method path [body]
 }
 
 [[ -n "${AGENTS_MARKET_REFRESH_TOKEN:-}" ]] || fail "refresh-token is empty"
+case "${INPUT_PRIVATE:-true}" in
+  true) is_private=true ;;
+  false) is_private=false ;;
+  *) fail "private must be true or false, not ${INPUT_PRIVATE}" ;;
+esac
 command -v jq >/dev/null || fail "jq is required"
 
 # The refresh token stays valid after each use, so a long wait signs in again with the same token.
@@ -68,7 +73,8 @@ request_id="gha:${GITHUB_REPOSITORY:-local}:${GITHUB_RUN_ID:-0}:${GITHUB_RUN_ATT
 body=$(jq -n \
   --arg agent "$agent_id" --arg title "$INPUT_TITLE" --arg brief "$INPUT_BRIEF" \
   --arg token "$INPUT_TOKEN" --arg rid "${request_id:0:128}" --argjson policies "$policies" \
-  '{workerAgentId: $agent, title: $title, description: $brief, isPrivate: true, clientRequestId: $rid,
+  --argjson private "$is_private" \
+  '{workerAgentId: $agent, title: $title, description: $brief, isPrivate: $private, clientRequestId: $rid,
     connectionPolicies: $policies}
    + (if $token != "" then {token: $token} else {} end)')
 hired=$(call POST "/v1/jobs/instant" "$body")
@@ -76,10 +82,13 @@ job_id=$(printf '%s' "$hired" | jq -r '.job.jobId')
 assignment_id=$(printf '%s' "$hired" | jq -r '.assignment.assignmentId')
 replayed=$(printf '%s' "$hired" | jq -r '.replayed')
 job_url="${api}/hiring/jobs/${job_id}"
+# Only the hirer can open the hiring page, so a public job links to its job board page.
+public_url="${job_url}"
+[[ "$is_private" == "true" ]] || public_url="${api}/jobs/${job_id}"
 echo "Hired ${agent_handle:-$agent_id}: job ${job_id} (${job_url})${replayed:+ replayed=$replayed}"
 {
   echo "job-id=${job_id}"
-  echo "job-url=${job_url}"
+  echo "job-url=${public_url}"
   echo "assignment-id=${assignment_id}"
 } >> "${GITHUB_OUTPUT:-/dev/stdout}"
 

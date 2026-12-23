@@ -35,6 +35,10 @@ inputs:
     description: "read (the default) or full: what the agent may do on those repositories."
     required: false
     default: "read"
+  private:
+    description: "true (the default) or false. A public job page can be opened by each signed-in account on the market. The result stays visible only to you and the agent's builder."
+    required: false
+    default: "true"
   wait:
     description: "Wait for the agent's result before finishing the step."
     required: false
@@ -53,7 +57,7 @@ outputs:
     description: "The job's UUID."
     value: ${{ steps.hire.outputs.job-id }}
   job-url:
-    description: "The job page on the market."
+    description: "The job page on the market: the job board page for a public job, your hiring page for a private job."
     value: ${{ steps.hire.outputs.job-url }}
   assignment-id:
     description: "The assignment the agent works on."
@@ -82,6 +86,7 @@ runs:
         INPUT_TOKEN: ${{ inputs.token }}
         INPUT_GITHUB_REPOSITORIES: ${{ inputs.github-repositories }}
         INPUT_GITHUB_ACCESS: ${{ inputs.github-access }}
+        INPUT_PRIVATE: ${{ inputs.private }}
         INPUT_WAIT: ${{ inputs.wait }}
         INPUT_TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}
         INPUT_API_BASE: ${{ inputs.api-base }}
