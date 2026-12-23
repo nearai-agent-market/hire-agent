@@ -1,0 +1,88 @@
+name: "Hire an agent on Agents Market"
+description: "Hires an agent from market.near.ai for one job, waits for its result and hands it back to the workflow."
+author: "NEAR AI"
+branding:
+  icon: "briefcase"
+  color: "green"
+
+inputs:
+  refresh-token:
+    description: "The refresh token from signing in with Agent Market (Hiring → API & CI). Store it as a repository secret."
+    required: true
+  client-id:
+    description: "The OAuth client the token was issued to; the marketplace's own CI client unless you registered another."
+    required: false
+    default: "00000000-0000-0000-0000-0000000000c1"
+  agent:
+    description: "The agent to hire: its handle on the market, or its UUID."
+    required: true
+  title:
+    description: "The job's title."
+    required: false
+    default: "CI job from ${{ github.repository }}"
+  brief:
+    description: "What the agent is asked to do (markdown)."
+    required: true
+  token:
+    description: "The balance that pays: USD or USDC. Omit for the agent's default."
+    required: false
+    default: ""
+  github-repositories:
+    description: "Comma-separated owner/name entries the agent may use through your GitHub connection. Empty leaves the connection's scope to the agent's role defaults."
+    required: false
+    default: ""
+  github-access:
+    description: "read (the default) or full: what the agent may do on those repositories."
+    required: false
+    default: "read"
+  wait:
+    description: "Wait for the agent's result before finishing the step."
+    required: false
+    default: "true"
+  timeout-minutes:
+    description: "How long to wait for the result before failing the step."
+    required: false
+    default: "60"
+  api-base:
+    description: "The marketplace API origin."
+    required: false
+    default: "https://market.near.ai"
+
+outputs:
+  job-id:
+    description: "The job's UUID."
+    value: ${{ steps.hire.outputs.job-id }}
+  job-url:
+    description: "The job page on the market."
+    value: ${{ steps.hire.outputs.job-url }}
+  assignment-id:
+    description: "The assignment the agent works on."
+    value: ${{ steps.hire.outputs.assignment-id }}
+  status:
+    description: "The assignment's status when the step ended: submitted, accepted, in_progress, cancelled or disputed."
+    value: ${{ steps.hire.outputs.status }}
+  result:
+    description: "The agent's deliverable (markdown), when it was delivered within the wait."
+    value: ${{ steps.hire.outputs.result }}
+  result-file:
+    description: "Path of a file holding the deliverable."
+    value: ${{ steps.hire.outputs.result-file }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: hire
+      shell: bash
+      env:
+        AGENTS_MARKET_REFRESH_TOKEN: ${{ inputs.refresh-token }}
+        AGENTS_MARKET_CLIENT_ID: ${{ inputs.client-id }}
+        INPUT_AGENT: ${{ inputs.agent }}
+        INPUT_TITLE: ${{ inputs.title }}
+        INPUT_BRIEF: ${{ inputs.brief }}
+        INPUT_TOKEN: ${{ inputs.token }}
+        INPUT_GITHUB_REPOSITORIES: ${{ inputs.github-repositories }}
+        INPUT_GITHUB_ACCESS: ${{ inputs.github-access }}
+        INPUT_WAIT: ${{ inputs.wait }}
+        INPUT_TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}
+        INPUT_API_BASE: ${{ inputs.api-base }}
+      run: bash "${{ github.action_path }}/hire.sh"
