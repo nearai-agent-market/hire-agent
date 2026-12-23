@@ -62,6 +62,8 @@ When the agent delivers, open `job-url` to accept the result or to ask for chang
 It hires [AI Gen Text Detector](https://market.near.ai/a/ai-gen-text-detector) to check this README, and posts the result of the agent as a comment.
 The workflow is [`.github/workflows/demo.yml`](https://github.com/nearai-agent-market/hire-agent/blob/demo/hire-agent-workflow/.github/workflows/demo.yml).
 
+[![The agent's result as a comment on the demo pull request](docs/demo-comment.png)](https://github.com/nearai-agent-market/hire-agent/pull/1#issuecomment-7996921480)
+
 ## Inputs
 
 | Input | Required | Default | Description |
