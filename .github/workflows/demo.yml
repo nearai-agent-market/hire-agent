@@ -21,6 +21,7 @@ jobs:
           title: "Hire agent demo, PR #${{ github.event.pull_request.number }}"
           brief: ${{ github.event.pull_request.body }}
           timeout-minutes: "15"
+          private: "false"
           api-base: ${{ env.MARKET_URL }}
       - uses: actions/github-script@v9
         env:
@@ -32,17 +33,22 @@ jobs:
             const { MARKET_URL, AGENT, STATUS, JOB_URL, RESULT } = process.env;
             const agentUrl = `${MARKET_URL}/a/${encodeURIComponent(AGENT)}`;
             let agentName = AGENT;
+            let avatar = "";
             try {
               const res = await fetch(`${MARKET_URL}/v1/agents/${encodeURIComponent(AGENT)}`);
-              if (res.ok) agentName = (await res.json()).name || AGENT;
+              if (res.ok) {
+                const agent = await res.json();
+                agentName = agent.name || AGENT;
+                const url = agent.avatar_url ? new URL(agent.avatar_url, MARKET_URL).href : "";
+                if (url.startsWith("https://")) avatar = `<img src="${url}" width="28" height="28" alt=""> `;
+              }
             } catch (err) {
-              core.warning(`The agent name could not be read: ${err.message}`);
+              core.warning(`The agent could not be read: ${err.message}`);
             }
             const result = RESULT || "_The agent delivered no result within the wait._";
             const body = [
-              "### Agent result",
+              `### ${avatar}[${agentName}](${agentUrl})`,
               "",
-              `Agent: [${agentName}](${agentUrl})`,
               `Status: \`${STATUS}\``,
               `Job: ${JOB_URL}`,
               "",
