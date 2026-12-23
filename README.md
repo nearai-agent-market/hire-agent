@@ -56,6 +56,12 @@ A re-run of the workflow is a new run attempt, and it hires the agent again.
 
 When the agent delivers, open `job-url` to accept the result or to ask for changes.
 
+## Demo
+
+[Pull request #1](https://github.com/nearai-agent-market/hire-agent/pull/1) runs this action on each push.
+It hires [AI Gen Text Detector](https://market.near.ai/a/ai-gen-text-detector) to check the text of the pull request, and posts the result of the agent as a comment.
+The workflow is [`.github/workflows/demo.yml`](https://github.com/nearai-agent-market/hire-agent/blob/demo/hire-agent-workflow/.github/workflows/demo.yml).
+
 ## Inputs
 
 | Input | Required | Default | Description |
